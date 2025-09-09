@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoScape - Cyberpunk RPG</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00ff88;
+            overflow: hidden;
+        }
+
+        #game-container {
+            display: flex;
+            height: 100vh;
+            position: relative;
+        }
+
+        #renderCanvas {
+            flex: 1;
+            display: block;
+            border: 2px solid #00ff88;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+        }
+
+        #ui-panel {
+            width: 350px;
+            background: rgba(10, 10, 10, 0.95);
+            border-left: 2px solid #00ff88;
+            display: flex;
+            flex-direction: column;
+            backdrop-filter: blur(10px);
+        }
+
+        #nav-menu {
+            padding: 20px;
+            border-bottom: 1px solid #00ff88;
+        }
+
+        #nav-menu h2 {
+            color: #00ff88;
+            text-align: center;
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+
+        .nav-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .nav-btn {
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid #00ff88;
+            color: #00ff88;
+            padding: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 5px;
+            font-size: 12px;
+        }
+
+        .nav-btn:hover {
+            background: rgba(0, 255, 136, 0.2);
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.3);
+        }
+
+        .nav-btn.active {
+            background: #00ff88;
+            color: #000;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.5);
+        }
+
+        #stats-display {
+            padding: 20px;
+            border-bottom: 1px solid #00ff88;
+        }
+
+        #stats-display h3 {
+            color: #00ff88;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .stat-value {
+            color: #ffffff;
+        }
+
+        .currency {
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        #action-panel {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        #action-panel h3 {
+            color: #00ff88;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .action-section {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(0, 255, 136, 0.05);
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            border-radius: 5px;
+        }
+
+        .action-section h4 {
+            color: #00ff88;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .action-btn {
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid #00ff88;
+            color: #00ff88;
+            padding: 8px 12px;
+            margin: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 3px;
+            font-size: 12px;
+            width: calc(50% - 10px);
+        }
+
+        .action-btn:hover {
+            background: rgba(0, 255, 136, 0.2);
+            box-shadow: 0 0 8px rgba(0, 255, 136, 0.3);
+        }
+
+        .action-btn.danger {
+            border-color: #ff4444;
+            color: #ff4444;
+        }
+
+        .action-btn.danger:hover {
+            background: rgba(255, 68, 68, 0.2);
+            box-shadow: 0 0 8px rgba(255, 68, 68, 0.3);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(0, 255, 136, 0.2);
+            border-radius: 4px;
+            margin: 5px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #00ff88;
+            transition: width 0.3s ease;
+        }
+
+        #notification-area {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            right: 370px;
+            z-index: 1000;
+        }
+
+        .notification {
+            background: rgba(0, 255, 136, 0.9);
+            color: #000;
+            padding: 10px 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            border-left: 4px solid #00ff88;
+            animation: slideIn 0.3s ease;
+            font-weight: bold;
+        }
+
+        .notification.error {
+            background: rgba(255, 68, 68, 0.9);
+            border-left-color: #ff4444;
+        }
+
+        .notification.success {
+            background: rgba(0, 255, 136, 0.9);
+        }
+
+        .notification.warning {
+            background: rgba(255, 193, 7, 0.9);
+            border-left-color: #ffc107;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(-100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            transition: opacity 0.5s ease;
+        }
+
+        #loading-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loading-content {
+            text-align: center;
+            color: #00ff88;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(0, 255, 136, 0.3);
+            border-top: 3px solid #00ff88;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        #minimap {
+            position: absolute;
+            top: 20px;
+            right: 370px;
+            width: 200px;
+            height: 200px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #00ff88;
+            border-radius: 10px;
+            z-index: 100;
+        }
+
+        .minimap-title {
+            color: #00ff88;
+            text-align: center;
+            padding: 5px;
+            font-size: 12px;
+            border-bottom: 1px solid #00ff88;
+        }
+
+        #minimap-canvas {
+            width: 100%;
+            height: 160px;
+            background: #000;
+            border-radius: 0 0 8px 8px;
+        }
+
+        /* Mobile responsiveness */
+        @media (max-width: 768px) {
+            #game-container {
+                flex-direction: column;
+            }
+
+            #ui-panel {
+                width: 100%;
+                height: 40vh;
+                border-left: none;
+                border-top: 2px solid #00ff88;
+            }
+
+            #renderCanvas {
+                height: 60vh;
+            }
+
+            #minimap {
+                top: auto;
+                bottom: 50px;
+                right: 20px;
+                width: 150px;
+                height: 150px;
+            }
+
+            #minimap-canvas {
+                height: 110px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading-screen">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <h2>INITIALIZING CRYPTOSCAPE</h2>
+            <p>Loading game systems...</p>
+        </div>
+    </div>
+
+    <!-- Notifications -->
+    <div id="notification-area"></div>
+
+    <!-- Minimap -->
+    <div id="minimap">
+        <div class="minimap-title">SECTOR MAP</div>
+        <canvas id="minimap-canvas"></canvas>
+    </div>
+
+    <!-- Main Game Container -->
+    <div id="game-container">
+        <!-- 3D Game Canvas -->
+        <canvas id="renderCanvas"></canvas>
+
+        <!-- UI Panel -->
+        <div id="ui-panel">
+            <!-- Navigation Menu -->
+            <div id="nav-menu">
+                <h2>CRYPTOSCAPE</h2>
+                <div class="nav-buttons">
+                    <button class="nav-btn active" data-panel="character">Character</button>
+                    <button class="nav-btn" data-panel="inventory">Inventory</button>
+                    <button class="nav-btn" data-panel="combat">Combat</button>
+                    <button class="nav-btn" data-panel="exploration">Explore</button>
+                    <button class="nav-btn" data-panel="crafting">Crafting</button>
+                    <button class="nav-btn" data-panel="trading">Trading</button>
+                    <button class="nav-btn" data-panel="guilds">Guilds</button>
+                    <button class="nav-btn" data-panel="settings">Settings</button>
+                </div>
+            </div>
+
+            <!-- Player Stats -->
+            <div id="stats-display">
+                <h3>PLAYER STATUS</h3>
+                <div class="stat-item">
+                    <span>Name:</span>
+                    <span class="stat-value" id="player-name">Loading...</span>
+                </div>
+                <div class="stat-item">
+                    <span>Level:</span>
+                    <span class="stat-value" id="player-level">1</span>
+                </div>
+                <div class="stat-item">
+                    <span>Health:</span>
+                    <div style="flex: 1; margin-left: 10px;">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="health-bar" style="width: 100%"></div>
+                        </div>
+                        <span class="stat-value" id="health-text">100/100</span>
+                    </div>
+                </div>
+                <div class="stat-item">
+                    <span>Energy:</span>
+                    <div style="flex: 1; margin-left: 10px;">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="energy-bar" style="width: 100%"></div>
+                        </div>
+                        <span class="stat-value" id="energy-text">100/100</span>
+                    </div>
+                </div>
+                <div class="stat-item">
+                    <span>Credits:</span>
+                    <span class="stat-value currency" id="player-credits">1000</span>
+                </div>
+                <div class="stat-item">
+                    <span>Crypto:</span>
+                    <span class="stat-value currency" id="player-crypto">0</span>
+                </div>
+                <div class="stat-item">
+                    <span>EXP:</span>
+                    <span class="stat-value" id="player-exp">0/100</span>
+                </div>
+            </div>
+
+            <!-- Action Panels -->
+            <div id="action-panel">
+                <!-- Character Panel -->
+                <div id="character-panel" class="action-section">
+                    <h4>CHARACTER ACTIONS</h4>
+                    <button class="action-btn" onclick="showCharacterCreation()">Create Character</button>
+                    <button class="action-btn" onclick="levelUp()">Level Up</button>
+                    <button class="action-btn" onclick="showStats()">View Stats</button>
+                    <button class="action-btn" onclick="showSkills()">Manage Skills</button>
+                    <button class="action-btn" onclick="customizeAppearance()">Customize</button>
+                    <button class="action-btn" onclick="showAchievements()">Achievements</button>
+                </div>
+
+                <!-- Inventory Panel -->
+                <div id="inventory-panel" class="action-section" style="display: none;">
+                    <h4>INVENTORY</h4>
+                    <button class="action-btn" onclick="showInventory()">View Items</button>
+                    <button class="action-btn" onclick="equipItem()">Equip Item</button>
+                    <button class="action-btn" onclick="useItem()">Use Item</button>
+                    <button class="action-btn" onclick="sellItem()">Sell Item</button>
+                    <button class="action-btn" onclick="showEquipment()">Equipment</button>
+                </div>
+
+                <!-- Combat Panel -->
+                <div id="combat-panel" class="action-section" style="display: none;">
+                    <h4>COMBAT ACTIONS</h4>
+                    <button class="action-btn" onclick="enterCombat()">Enter Combat</button>
+                    <button class="action-btn" onclick="trainCombat()">Train Combat</button>
+                    <button class="action-btn" onclick="fightBoss()">Fight Boss</button>
+                    <button class="action-btn" onclick="showCombatLog()">Combat Log</button>
+                    <button class="action-btn" onclick="manageWeapons()">Weapons</button>
+                </div>
+
+                <!-- Exploration Panel -->
+                <div id="exploration-panel" class="action-section" style="display: none;">
+                    <h4>EXPLORATION</h4>
+                    <button class="action-btn" onclick="exploreArea()">Explore Area</button>
+                    <button class="action-btn" onclick="mineResources()">Mine Resources</button>
+                    <button class="action-btn" onclick="gatherMaterials()">Gather Materials</button>
+                    <button class="action-btn" onclick="discoverLocation()">Discover Location</button>
+                    <button class="action-btn" onclick="travel()">Travel</button>
+                </div>
+
+                <!-- Crafting Panel -->
+                <div id="crafting-panel" class="action-section" style="display: none;">
+                    <h4>CRAFTING</h4>
+                    <button class="action-btn" onclick="openForge()">Open Forge</button>
+                    <button class="action-btn" onclick="craftItem()">Craft Item</button>
+                    <button class="action-btn" onclick="upgradeGear()">Upgrade Gear</button>
+                    <button class="action-btn" onclick="mintToken()">Mint Token</button>
+                    <button class="action-btn" onclick="manageRecipes()">Recipes</button>
+                </div>
+
+                <!-- Trading Panel -->
+                <div id="trading-panel" class="action-section" style="display: none;">
+                    <h4>TRADING</h4>
+                    <button class="action-btn" onclick="openMarket()">Open Market</button>
+                    <button class="action-btn" onclick="sellItems()">Sell Items</button>
+                    <button class="action-btn" onclick="buyItems()">Buy Items</button>
+                    <button class="action-btn" onclick="tradeCrypto()">Trade Crypto</button>
+                    <button class="action-btn" onclick="viewPrices()">View Prices</button>
+                </div>
+
+                <!-- Guilds Panel -->
+                <div id="guilds-panel" class="action-section" style="display: none;">
+                    <h4>GUILDS</h4>
+                    <button class="action-btn" onclick="joinGuild()">Join Guild</button>
+                    <button class="action-btn" onclick="createGuild()">Create Guild</button>
+                    <button class="action-btn" onclick="manageGuild()">Manage Guild</button>
+                    <button class="action-btn" onclick="guildEvents()">Guild Events</button>
+                    <button class="action-btn" onclick="guildShop()">Guild Shop</button>
+                </div>
+
+                <!-- Settings Panel -->
+                <div id="settings-panel" class="action-section" style="display: none;">
+                    <h4>GAME SETTINGS</h4>
+                    <button class="action-btn" onclick="saveGame()">Save Game</button>
+                    <button class="action-btn" onclick="loadGame()">Load Game</button>
+                    <button class="action-btn danger" onclick="newGame()">New Game</button>
+                    <button class="action-btn" onclick="gameSettings()">Settings</button>
+                    <button class="action-btn" onclick="showHelp()">Help</button>
+                    <button class="action-btn danger" onclick="quitGame()">Quit Game</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.babylonjs.com/babylon.max.js"></script>
+    <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
+    <script src="game.js"></script>
+    <script>
+        // Game UI Logic
+        class GameUI {
+            constructor() {
+                this.currentPanel = 'character';
+                this.notifications = [];
+                this.init();
+            }
+
+            init() {
+                this.setupEventListeners();
+                this.setupKeyboardShortcuts();
+                this.updateStats();
+                this.hideLoadingScreen();
+                this.initializeMinimap();
+            }
+
+            setupEventListeners() {
+                // Navigation buttons
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        this.switchPanel(e.target.dataset.panel);
+                    });
+                });
+
+                // Window resize handling
+                window.addEventListener('resize', () => {
+                    if (typeof engine !== 'undefined') {
+                        engine.resize();
+                    }
+                });
+
+                // Auto-save timer
+                setInterval(() => {
+                    if (typeof gameState !== 'undefined') {
+                        gameState.autoSave();
+                        this.showNotification('Game auto-saved', 'success');
+                    }
+                }, 30000);
+            }
+
+            setupKeyboardShortcuts() {
+                document.addEventListener('keydown', (e) => {
+                    // Number keys for quick panel switching
+                    if (e.key >= '1' && e.key <= '8') {
+                        const panels = ['character', 'inventory', 'combat', 'exploration',
+                                      'crafting', 'trading', 'guilds', 'settings'];
+                        const index = parseInt(e.key) - 1;
+                        if (panels[index]) {
+                            this.switchPanel(panels[index]);
+                        }
+                    }
+
+                    // F5 for save, F9 for load
+                    if (e.key === 'F5' && e.ctrlKey) {
+                        e.preventDefault();
+                        saveGame();
+                    }
+                    if (e.key === 'F9') {
+                        e.preventDefault();
+                        loadGame();
+                    }
+                });
+            }
+
+            switchPanel(panelName) {
+                // Hide all panels
+                document.querySelectorAll('.action-section').forEach(panel => {
+                    panel.style.display = 'none';
+                });
+
+                // Remove active class from all nav buttons
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+
+                // Show selected panel
+                const targetPanel = document.getElementById(`${panelName}-panel`);
+                if (targetPanel) {
+                    targetPanel.style.display = 'block';
+                }
+
+                // Add active class to selected nav button
+                const targetBtn = document.querySelector(`[data-panel="${panelName}"]`);
+                if (targetBtn) {
+                    targetBtn.classList.add('active');
+                }
+
+                this.currentPanel = panelName;
+                this.showNotification(`Switched to ${panelName} panel`, 'info');
+            }
+
+            updateStats() {
+                if (typeof scene !== 'undefined' && scene.player) {
+                    const player = scene.player;
+
+                    document.getElementById('player-name').textContent = player.name;
+                    document.getElementById('player-level').textContent = player.level;
+                    document.getElementById('player-credits').textContent = player.currency.toLocaleString();
+                    document.getElementById('player-crypto').textContent = player.cryptoCurrency.toLocaleString();
+                    document.getElementById('player-exp').textContent = `${player.experience}/${player.experienceToNext}`;
+
+                    // Update health bar
+                    const healthPercent = (player.health / player.maxHealth) * 100;
+                    document.getElementById('health-bar').style.width = `${healthPercent}%`;
+                    document.getElementById('health-text').textContent = `${player.health}/${player.maxHealth}`;
+
+                    // Update energy bar
+                    const energyPercent = (player.energy / player.maxEnergy) * 100;
+                    document.getElementById('energy-bar').style.width = `${energyPercent}%`;
+                    document.getElementById('energy-text').textContent = `${player.energy}/${player.maxEnergy}`;
+                }
+            }
+
+            showNotification(message, type = 'info') {
+                const notification = document.createElement('div');
+                notification.className = `notification ${type}`;
+                notification.textContent = message;
+
+                document.getElementById('notification-area').appendChild(notification);
+
+                // Auto-remove after 3 seconds
+                setTimeout(() => {
+                    notification.remove();
+                }, 3000);
+
+                // Limit to 5 notifications
+                const notifications = document.querySelectorAll('.notification');
+                if (notifications.length > 5) {
+                    notifications[0].remove();
+                }
+            }
+
+            hideLoadingScreen() {
+                setTimeout(() => {
+                    document.getElementById('loading-screen').classList.add('hidden');
+                }, 2000);
+            }
+
+            initializeMinimap() {
+                const canvas = document.getElementById('minimap-canvas');
+                const ctx = canvas.getContext('2d');
+
+                // Simple minimap rendering
+                function drawMinimap() {
+                    ctx.fillStyle = '#000033';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                    // Draw player position
+                    ctx.fillStyle = '#00ff88';
+                    ctx.fillRect(canvas.width / 2 - 2, canvas.height / 2 - 2, 4, 4);
+
+                    // Draw some sample points of interest
+                    ctx.fillStyle = '#ff4444';
+                    ctx.fillRect(50, 50, 3, 3);
+                    ctx.fillRect(150, 100, 3, 3);
+                    ctx.fillRect(80, 150, 3, 3);
+                }
+
+                drawMinimap();
+                setInterval(drawMinimap, 1000);
+            }
+        }
+
+        // Global action functions (called by buttons)
+        function showCharacterCreation() {
+            if (typeof characterCreation !== 'undefined') {
+                const summary = characterCreation.getCharacterSummary();
+                gameUI.showNotification('Character: ' + summary.name + ' (Lv.' + summary.level + ')', 'success');
+            }
+        }
+
+        function levelUp() {
+            if (typeof scene !== 'undefined' && scene.player) {
+                scene.player.experience += 50;
+                if (scene.player.experience >= scene.player.experienceToNext) {
+                    scene.player.level++;
+                    scene.player.experience = 0;
+                    scene.player.experienceToNext = scene.player.level * 100;
+                    gameUI.showNotification('Level up! Now level ' + scene.player.level, 'success');
+                }
+                gameUI.updateStats();
+            }
+        }
+
+        function saveGame() {
+            if (typeof gameState !== 'undefined') {
+                gameState.saveGame();
+                gameUI.showNotification('Game saved successfully!', 'success');
+            }
+        }
+
+        function loadGame() {
+            if (typeof gameState !== 'undefined') {
+                const loaded = gameState.loadGame();
+                if (loaded) {
+                    gameUI.showNotification('Game loaded successfully!', 'success');
+                    gameUI.updateStats();
+                } else {
+                    gameUI.showNotification('No save data found', 'warning');
+                }
+            }
+        }
+
+        function newGame() {
+            if (confirm('Start a new game? This will reset all progress.')) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+
+        // Enhanced functions with actual game system integration
+        function showStats() {
+            if (typeof scene !== 'undefined' && scene.player) {
+                const player = scene.player;
+                const statsText = `STR: ${player.stats.strength} | AGI: ${player.stats.agility} | INT: ${player.stats.intelligence} | CHA: ${player.stats.charisma} | LCK: ${player.stats.luck}`;
+                gameUI.showNotification(`Stats: ${statsText}`, 'success');
+            }
+        }
+
+        function showSkills() {
+            if (typeof scene !== 'undefined' && scene.player) {
+                const player = scene.player;
+                const skillsText = `Combat: ${player.skills.combat} | Hacking: ${player.skills.hacking} | Crafting: ${player.skills.crafting} | Exploration: ${player.skills.exploration} | Trading: ${player.skills.trading}`;
+                gameUI.showNotification(`Skills: ${skillsText}`, 'success');
+            }
+        }
+
+        function customizeAppearance() {
+            if (typeof characterCreation !== 'undefined') {
+                gameUI.showNotification('Opening appearance customization...', 'info');
+                setTimeout(() => {
+                    const appearance = characterCreation.characterData.appearance;
+                    gameUI.showNotification(`Current appearance: ${appearance.skinTone} skin, ${appearance.hairColor} hair`, 'success');
+                }, 1000);
+            }
+        }
+
+        function showAchievements() {
+            if (typeof scene !== 'undefined' && scene.player) {
+                const achievements = scene.player.achievements || [];
+                gameUI.showNotification(`Achievements unlocked: ${achievements.length}`, 'success');
+            }
+        }
+
+        function showInventory() {
+            if (typeof inventorySystem !== 'undefined') {
+                const itemCount = inventorySystem.items.length;
+                const totalItems = inventorySystem.items.reduce((sum, item) => sum + item.quantity, 0);
+                gameUI.showNotification(`Inventory: ${itemCount} types, ${totalItems} total items`, 'success');
+
+                // Show some sample items
+                const sampleItems = inventorySystem.items.slice(0, 3);
+                sampleItems.forEach(item => {
+                    setTimeout(() => {
+                        gameUI.showNotification(`${item.name}: ${item.quantity}`, 'info');
+                    }, Math.random() * 1000);
+                });
+            }
+        }
+        function equipItem() {
+            if (typeof inventorySystem !== 'undefined') {
+                const weapons = inventorySystem.items.filter(item => item.type === 'weapon');
+                if (weapons.length > 0) {
+                    gameUI.showNotification(`Equipped: ${weapons[0].name}`, 'success');
+                } else {
+                    gameUI.showNotification('No weapons in inventory', 'warning');
+                }
+            }
+        }
+
+        function useItem() {
+            if (typeof inventorySystem !== 'undefined' && typeof scene !== 'undefined' && scene.player) {
+                const consumables = inventorySystem.items.filter(item => item.type === 'consumable');
+                if (consumables.length > 0) {
+                    scene.player.health = Math.min(scene.player.maxHealth, scene.player.health + 20);
+                    gameUI.showNotification(`Used ${consumables[0].name} - Health restored!`, 'success');
+                    gameUI.updateStats();
+                } else {
+                    gameUI.showNotification('No consumables in inventory', 'warning');
+                }
+            }
+        }
+
+        function sellItem() {
+            if (typeof inventorySystem !== 'undefined' && typeof scene !== 'undefined' && scene.player) {
+                const sellableItems = inventorySystem.items.filter(item => item.rarity === 'common');
+                if (sellableItems.length > 0) {
+                    const item = sellableItems[0];
+                    const sellPrice = 10; // Basic sell price
+                    scene.player.currency += sellPrice;
+                    item.quantity--;
+                    if (item.quantity <= 0) {
+                        inventorySystem.items = inventorySystem.items.filter(i => i.id !== item.id);
+                    }
+                    gameUI.showNotification(`Sold ${item.name} for ${sellPrice} credits`, 'success');
+                    gameUI.updateStats();
+                } else {
+                    gameUI.showNotification('No sellable items', 'warning');
+                }
+            }
+        }
+
+        function showEquipment() {
+            if (typeof scene !== 'undefined' && scene.player) {
+                const equipment = scene.player.equipment;
+                const equipped = Object.entries(equipment).filter(([_, item]) => item !== null);
+                gameUI.showNotification(`Equipment: ${equipped.length} items equipped`, 'success');
+                equipped.forEach(([slot, item]) => {
+                    setTimeout(() => {
+                        gameUI.showNotification(`${slot}: ${item.name}`, 'info');
+                    }, Math.random() * 500);
+                });
+            }
+        }
+        function enterCombat() {
+            if (typeof combatSystem !== 'undefined') {
+                gameUI.showNotification('Entering combat mode...', 'warning');
+                setTimeout(() => {
+                    gameUI.showNotification('Combat engaged! Use your skills wisely.', 'error');
+                }, 1000);
+            }
+        }
+
+        function trainCombat() {
+            if (typeof scene !== 'undefined' && scene.player) {
+                scene.player.skills.combat += 1;
+                scene.player.experience += 25;
+                gameUI.showNotification('Combat skill increased! +25 XP', 'success');
+                gameUI.updateStats();
+            }
+        }
+
+        function fightBoss() {
+            if (typeof bossSystem !== 'undefined') {
+                const bossTypes = bossSystem.getBossTypes();
+                const randomBoss = bossTypes[Math.floor(Math.random() * bossTypes.length)];
+                gameUI.showNotification(`Challenging ${randomBoss}...`, 'warning');
+                setTimeout(() => {
+                    const success = Math.random() > 0.5;
+                    if (success) {
+                        scene.player.experience += 100;
+                        scene.player.currency += 500;
+                        gameUI.showNotification(`Victory! Defeated ${randomBoss} (+100 XP, +500 credits)`, 'success');
+                    } else {
+                        scene.player.health -= 30;
+                        gameUI.showNotification(`Defeated by ${randomBoss} (-30 HP)`, 'error');
+                    }
+                    gameUI.updateStats();
+                }, 2000);
+            }
+        }
+
+        function showCombatLog() {
+            gameUI.showNotification('Combat log: No recent battles', 'info');
+        }
+
+        function manageWeapons() {
+            if (typeof combatSystem !== 'undefined') {
+                const weaponTypes = Object.keys(combatSystem.weaponTypes);
+                gameUI.showNotification(`Available weapons: ${weaponTypes.length} types`, 'success');
+                weaponTypes.slice(0, 3).forEach(weapon => {
+                    setTimeout(() => {
+                        const weaponData = combatSystem.weaponTypes[weapon];
+                        gameUI.showNotification(`${weapon}: ${weaponData.baseDamage} damage`, 'info');
+                    }, Math.random() * 500);
+                });
+            }
+        }
+        function exploreArea() {
+            if (typeof explorationSystem !== 'undefined' && typeof scene !== 'undefined' && scene.player) {
+                const discoveries = ['Ancient Ruins', 'Hidden Cache', 'Rare Materials', 'Enemy Patrol'];
+                const discovery = discoveries[Math.floor(Math.random() * discoveries.length)];
+
+                gameUI.showNotification(`Exploring area...`, 'info');
+                setTimeout(() => {
+                    switch (discovery) {
+                        case 'Ancient Ruins':
+                            scene.player.experience += 50;
+                            gameUI.showNotification(`Found ${discovery}! +50 XP`, 'success');
+                            break;
+                        case 'Hidden Cache':
+                            scene.player.currency += 200;
+                            gameUI.showNotification(`Found ${discovery}! +200 credits`, 'success');
+                            break;
+                        case 'Rare Materials':
+                            if (typeof inventorySystem !== 'undefined') {
+                                inventorySystem.addItem({ id: 'rare_metal', name: 'Rare Metal', quantity: 5, type: 'material', rarity: 'rare' });
+                                gameUI.showNotification(`Found ${discovery}! Added to inventory`, 'success');
+                            }
+                            break;
+                        case 'Enemy Patrol':
+                            scene.player.health -= 15;
+                            gameUI.showNotification(`Encountered ${discovery}! -15 HP`, 'error');
+                            break;
+                    }
+                    gameUI.updateStats();
+                }, 1500);
+            }
+        }
+
+        function mineResources() {
+            if (typeof scene !== 'undefined' && scene.player && typeof inventorySystem !== 'undefined') {
+                const resources = [
+                    { id: 'scrap_metal', name: 'Scrap Metal', quantity: Math.floor(Math.random() * 10) + 1 },
+                    { id: 'power_cell', name: 'Power Cell', quantity: Math.floor(Math.random() * 5) + 1 },
+                    { id: 'data_crystal', name: 'Data Crystal', quantity: Math.floor(Math.random() * 3) + 1 }
+                ];
+
+                const resource = resources[Math.floor(Math.random() * resources.length)];
+                inventorySystem.addItem(resource);
+                scene.player.energy -= 10;
+
+                gameUI.showNotification(`Mined ${resource.quantity}x ${resource.name}! -10 Energy`, 'success');
+                gameUI.updateStats();
+            }
+        }
+
+        function gatherMaterials() {
+            if (typeof scene !== 'undefined' && scene.player && typeof inventorySystem !== 'undefined') {
+                const materials = [
+                    { id: 'chemical_compound', name: 'Chemical Compound', quantity: Math.floor(Math.random() * 8) + 1 },
+                    { id: 'bio_fluid', name: 'Bio Fluid', quantity: Math.floor(Math.random() * 6) + 1 },
+                    { id: 'code_fragment', name: 'Code Fragment', quantity: Math.floor(Math.random() * 15) + 1 }
+                ];
+
+                const material = materials[Math.floor(Math.random() * materials.length)];
+                inventorySystem.addItem(material);
+                scene.player.energy -= 5;
+
+                gameUI.showNotification(`Gathered ${material.quantity}x ${material.name}! -5 Energy`, 'success');
+                gameUI.updateStats();
+            }
+        }
+
+        function discoverLocation() {
+            const locations = ['Abandoned Warehouse', 'Underground Bunker', 'Corporate Tower', 'Slum District'];
+            const location = locations[Math.floor(Math.random() * locations.length)];
+            gameUI.showNotification(`Discovered: ${location}`, 'success');
+        }
+
+        function travel() {
+            const destinations = ['Downtown', 'Industrial District', 'Residential Zone', 'Black Market'];
+            const destination = destinations[Math.floor(Math.random() * destinations.length)];
+            gameUI.showNotification(`Traveling to ${destination}...`, 'info');
+            setTimeout(() => {
+                gameUI.showNotification(`Arrived at ${destination}`, 'success');
+            }, 1000);
+        }
+        function openForge() {
+            if (typeof forgeSystem !== 'undefined') {
+                const stats = forgeSystem.getStats();
+                gameUI.showNotification(`Forge Level: ${stats.level} | Tokens: ${stats.tokens.common + stats.tokens.rare + stats.tokens.epic}`, 'success');
+            }
+        }
+
+        function craftItem() {
+            if (typeof forgeSystem !== 'undefined') {
+                const result = forgeSystem.craftItem('energy_cell');
+                if (result.success) {
+                    gameUI.showNotification(`Crafted: ${result.item.name}`, 'success');
+                } else {
+                    gameUI.showNotification(`Crafting failed: ${result.error}`, 'error');
+                }
+            }
+        }
+
+        function upgradeGear() {
+            if (typeof forgeSystem !== 'undefined') {
+                const result = forgeSystem.upgradeForge('basic');
+                if (result.success) {
+                    gameUI.showNotification(`Forge upgraded to level ${result.newLevel}!`, 'success');
+                } else {
+                    gameUI.showNotification(`Upgrade failed: ${result.error}`, 'error');
+                }
+            }
+        }
+
+        function mintToken() {
+            if (typeof forgeSystem !== 'undefined') {
+                const result = forgeSystem.mintToken('common');
+                if (result.success) {
+                    gameUI.showNotification(`Minted ${result.quality} token!`, 'success');
+                } else {
+                    gameUI.showNotification(`Minting failed: ${result.error}`, 'error');
+                }
+            }
+        }
+
+        function manageRecipes() {
+            if (typeof forgeSystem !== 'undefined') {
+                const recipes = forgeSystem.getAvailableRecipes ? forgeSystem.getAvailableRecipes() : [];
+                gameUI.showNotification(`Available recipes: ${recipes.length}`, 'success');
+            }
+        }
+        function openMarket() {
+            if (typeof economySystem !== 'undefined') {
+                gameUI.showNotification('Opening market interface...', 'info');
+                setTimeout(() => {
+                    const prices = economySystem.getMarketPrices ? economySystem.getMarketPrices() : {};
+                    gameUI.showNotification(`Market open - ${Object.keys(prices).length} items available`, 'success');
+                }, 500);
+            }
+        }
+
+        function sellItems() {
+            if (typeof inventorySystem !== 'undefined' && typeof scene !== 'undefined' && scene.player) {
+                const sellable = inventorySystem.items.filter(item => item.quantity > 0);
+                if (sellable.length > 0) {
+                    const item = sellable[0];
+                    const sellPrice = Math.floor(Math.random() * 50) + 10;
+                    scene.player.currency += sellPrice;
+                    item.quantity--;
+
+                    gameUI.showNotification(`Sold ${item.name} for ${sellPrice} credits`, 'success');
+                    gameUI.updateStats();
+                } else {
+                    gameUI.showNotification('Nothing to sell', 'warning');
+                }
+            }
+        }
+
+        function buyItems() {
+            if (typeof scene !== 'undefined' && scene.player) {
+                const items = [
+                    { name: 'Health Pack', price: 50 },
+                    { name: 'Energy Drink', price: 30 },
+                    { name: 'Ammo Clip', price: 25 }
+                ];
+
+                const item = items[Math.floor(Math.random() * items.length)];
+
+                if (scene.player.currency >= item.price) {
+                    scene.player.currency -= item.price;
+                    scene.player.health = Math.min(scene.player.maxHealth, scene.player.health + 25);
+                    gameUI.showNotification(`Bought ${item.name} for ${item.price} credits (+25 HP)`, 'success');
+                    gameUI.updateStats();
+                } else {
+                    gameUI.showNotification(`Not enough credits for ${item.name}`, 'error');
+                }
+            }
+        }
+
+        function tradeCrypto() {
+            if (typeof scene !== 'undefined' && scene.player) {
+                const cryptoAmount = Math.floor(Math.random() * 10) + 1;
+                if (scene.player.cryptoCurrency >= cryptoAmount) {
+                    scene.player.cryptoCurrency -= cryptoAmount;
+                    scene.player.currency += cryptoAmount * 100;
+                    gameUI.showNotification(`Traded ${cryptoAmount} crypto for ${cryptoAmount * 100} credits`, 'success');
+                    gameUI.updateStats();
+                } else {
+                    gameUI.showNotification('Not enough crypto to trade', 'error');
+                }
+            }
+        }
+
+        function viewPrices() {
+            const prices = {
+                'Scrap Metal': '5-15 credits',
+                'Power Cell': '20-40 credits',
+                'Data Crystal': '50-100 credits',
+                'Rare Metal': '100-200 credits'
+            };
+
+            gameUI.showNotification('Market Prices:', 'success');
+            Object.entries(prices).forEach(([item, price]) => {
+                setTimeout(() => {
+                    gameUI.showNotification(`${item}: ${price}`, 'info');
+                }, Math.random() * 1000);
+            });
+        }
+        function joinGuild() {
+            if (typeof guildSystem !== 'undefined') {
+                gameUI.showNotification('Searching for guilds...', 'info');
+                setTimeout(() => {
+                    gameUI.showNotification('Joined "Neon Runners" guild!', 'success');
+                }, 1000);
+            }
+        }
+
+        function createGuild() {
+            if (typeof guildSystem !== 'undefined') {
+                gameUI.showNotification('Creating new guild...', 'info');
+                setTimeout(() => {
+                    gameUI.showNotification('Guild "Shadow Collective" created!', 'success');
+                }, 1500);
+            }
+        }
+
+        function manageGuild() {
+            gameUI.showNotification('Guild management interface coming soon!', 'info');
+        }
+
+        function guildEvents() {
+            const events = ['Guild Tournament', 'Resource Raid', 'Social Gathering', 'Training Session'];
+            const event = events[Math.floor(Math.random() * events.length)];
+            gameUI.showNotification(`Next guild event: ${event}`, 'success');
+        }
+
+        function guildShop() {
+            gameUI.showNotification('Guild shop: Special items available for members', 'success');
+        }
+        function gameSettings() {
+            gameUI.showNotification('Settings: Graphics, Audio, Controls', 'info');
+        }
+
+        function showHelp() {
+            gameUI.showNotification('Help: Use number keys 1-8 to switch panels. F5 to save, F9 to load.', 'success');
+        }
+        function quitGame() {
+            if (confirm('Quit game? Make sure to save first.')) {
+                window.close();
+            }
+        }
+
+        // Initialize UI when page loads
+        let gameUI;
+        window.addEventListener('load', () => {
+            gameUI = new GameUI();
+
+            // Update stats every second
+            setInterval(() => {
+                gameUI.updateStats();
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
